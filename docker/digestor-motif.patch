@@ -1,0 +1,21 @@
+--- a/src/topp/DigestorMotif.cpp
++++ b/src/topp/DigestorMotif.cpp
+@@ -87,5 +87,4 @@
+     PeptideHit temp_peptide_hit;
+     ProteinHit temp_protein_hit;
+-    vector<std::string> protein_accessions;
+     std::string inputfile_name;
+     std::string outputfile_name;
+@@ -213,5 +212,5 @@
+               Y.push_back(peptide_ions);
+               //B.push_back(B_peptide);
+-              protein_names.push_back(protein_accessions[0]);
++              protein_names.push_back(protein_data[i].identifier);
+               temp_peptide_hit.setSequence(temp_peptides[j]);
+               peptide_identification.insertHit(temp_peptide_hit);
+@@ -249,4 +248,4 @@
+-                fp_out << counter << SEP << ">" << protein_accessions[0] << SEP << j << SEP << temp_peptides[j] << SEP
++                fp_out << counter << SEP << ">" << protein_data[i].identifier << SEP << j << SEP << temp_peptides[j] << SEP
+                        << EF.getNumberOf(C) << SEP << EF.getNumberOf(H) << SEP << EF.getNumberOf(N) << SEP << EF.getNumberOf(O) << SEP
+                        << EF.getNumberOf(S) << SEP << temp_peptides[j].size() << SEP << precisionWrapper(temp_peptides[j].getMonoWeight()) << SEP
+                        << precisionWrapper(min_mass) << SEP << precisionWrapper(max_mass) << SEP << temp_peptides[j].getFormula() << SEP

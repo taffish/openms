@@ -1,305 +1,515 @@
-# taf-openms
+# openms
 
-`taf-openms` packages [OpenMS](https://github.com/OpenMS/OpenMS), an open-source
-platform for LC-MS/MS data processing, proteomics, metabolomics, targeted
-analysis, quality control, and visualization.
+`openms` packages OpenMS for TAFFISH.
 
-## Package Identity
+Package identity:
 
-| Field | Value |
-| --- | --- |
-| name | `openms` |
-| command | `taf-openms` |
-| kind | `tool` |
-| version | `3.5.0-r1` |
-| container | `ghcr.io/taffish/openms:3.5.0-r1` |
-| native platforms | `linux/amd64`, `linux/arm64` |
-| app license | Apache-2.0 |
-| upstream | OpenMS tag `release/3.5.0`, BSD-3-Clause |
+- name: `openms`
+- command: `taf-openms`
+- kind: `tool`
+- version: `3.6.0-r1`
+- license: Apache-2.0 (packaging)
+- upstream: [OpenMS v3.6.0](https://github.com/OpenMS/OpenMS/releases/tag/v3.6.0)
 
-The image uses OpenMS's checksum-verified Debian release assets for each native
-architecture. It exposes the complete 152-command OpenMS package, its runtime
-data and examples, the helper engines supplied by that package, and five
-desktop applications through a browser-accessible noVNC session.
+## What This App Packages
+
+Use TOPP tools in a working directory, or open a private Linux desktop in a
+browser. The default command is `OpenMSInfo`, not a desktop or a task runner.
+The [terminal manual](docs/help.md) covers routine use. The bundled
+[help-v1 interface](docs/interface.cwl) describes selected invocations,
+not every parameter of the suite.
 
 ## Scope
 
-The packaged command surface includes:
+- Inspect spectra, convert supported formats, pick peaks in profile data
+  and export enzyme and modification tables.
+- Open TOPPView for data, TOPPAS for workflows or INIFileEditor for settings.
+- Optionally convert Thermo RAW using one of two separately supplied readers.
+  **Neither proprietary reader is distributed with this image.**
+- Outside this package: pyOpenMS, a managed search service, reference database
+  installation, vendor licenses, a GPU stack and guaranteed operation of all
+  third-party adapters.
 
-- file inspection and conversion: `OpenMSInfo`, `FileInfo`, `FileConverter`,
-  `FileFilter`, `FileMerger`, and format-specific import/export tools;
-- signal and feature processing: peak picking, filtering, calibration, feature
-  finding/linking, alignment, normalization, and quantification;
-- identification and inference: `SimpleSearchEngine`, `NucleicAcidSearchEngine`,
-  `OpenPepXL`, `OpenNuXL`, FDR tools, protein inference, and search adapters;
-- targeted/DIA analysis: the OpenSWATH command family, assay generation, MRM
-  mapping, chromatogram extraction, and scoring;
-- metabolomics, QC, RNA, cross-linking, and file-validation utilities;
-- desktop applications: `TOPPView`, `TOPPAS`, `INIFileEditor`,
-  `FLASHDeconvWizard`, and `SwathWizard`.
+### Moving from 3.5
 
-The app does not package the separately distributed pyOpenMS Python bindings,
-instrument vendor software beyond the upstream-supplied ThermoRawFileParser,
-reference databases, spectral libraries, production workflow definitions, or
-licensed external search engines that OpenMS itself does not distribute.
+The 3.6 release no longer supplies FLASHDeconvWizard or SwathWizard.
+Use the upstream CLI tools `FLASHDeconv` and `OpenSwathWorkflow` where
+appropriate; there is no replacement wizard here. Check old workflows
+and regenerate version-specific INIs. For RAW, use the read-only setup
+below or convert to mzML before starting. Do not rely on the previous
+image layout, a search adapter name or an old INI as proof of a bundled engine.
 
-## Installation
+## Container Contents
 
-Install the current release from the TAFFISH Hub:
+- The upstream Linux tools, OpenMS runtime libraries and built-in data
+  (ontologies, schemas, definitions, examples and tutorials). Only
+  [IonMobilityBinning](#ion-mobility-and-faims) and
+  [DigestorMotif](#digestormotif-output) are rebuilt.
+- Comet, Sage, Percolator, MS-GF+ and LuciPHOr2; Java and R with gplots.
+  MaRaCluster is specific to the x86_64 bundle. Do not assume X! Tandem
+  is installed just because its adapter exists.
+- `MSFraggerAdapter`, `NovorAdapter` and `SpectraSTSearchAdapter` require
+  separate installations of MSFragger, Novor and SpectraST, respectively.
+  `MascotAdapterOnline` requires access to a separately configured Mascot
+  server. Generating an INI does not test an engine or connect to a server.
+  Check the applicable terms and permission to send data before using
+  an external service.
+- `openms-gui`: Qt/X11, software rendering, Xvfb, Openbox, x11vnc,
+  websockify and noVNC 1.7.0.
+- `openms-raw`: local reader verification and FileConverter dispatch;
+  .NET Runtime 10.0.16, the native OpenMS bridge and Mono/netstandard.
+  This is not an installer, license manager or independent RAW decoder.
 
-```sh
-taf install openms
-```
+## Usage
 
-The installed command is `taf-openms`. Select a working container backend in
-the usual TAFFISH way; the examples below use Docker where a host port must be
-published for the noVNC desktop.
-
-## Basic CLI Usage
-
-The default command is `OpenMSInfo`:
+Start in a writable directory containing your input. Use a fresh output name.
 
 ```sh
 taf-openms
 taf-openms -- --help
+taf-openms FileInfo -in sample.mzML
+taf-openms FileInfo -in sample.mzML -out report.txt -out_tsv report.tsv
+taf-openms FileInfo -v -in sample.mzML
+taf-openms FileInfo -i -in indexed.mzML
+taf-openms FileInfo -write_ini settings.ini
+taf-openms INIFileEditor -print settings.ini
+taf-openms FileConverter -in sample.mzML -out converted.mzXML
+taf-openms PeakPickerHiRes -in profile.mzML -out picked.mzML
+taf-openms OpenMSDatabasesInfo -enzymes_out enzymes.tsv -mods_out mods.tsv
+taf-openms FileConverter --helphelp
 ```
 
-Run any packaged OpenMS executable through automatic command mode:
+For a self-contained example with the packaged profile spectrum:
 
 ```sh
-taf-openms FileConverter --help
-taf-openms PeakPickerHiRes --help
-taf-openms OpenSwathWorkflow --help
+taf-openms FileConverter -in /usr/share/OpenMS/examples/peakpicker_tutorial_1.mzML -out demo.mzXML
+taf-openms FileInfo -in demo.mzXML
 ```
-
-For example, convert an mzML file to mzXML and inspect the result:
-
-```sh
-taf-openms FileConverter -in input.mzML -out output.mzXML
-taf-openms FileInfo -in output.mzXML
-```
-
-OpenMS TOPP programs usually use single-dash options such as `-in`, `-out`,
-`-threads`, and `-ini`; inspect the exact command's help before a production
-run. Keep inputs and outputs below a path visible to the selected container
-backend, normally the working directory.
 
 ## Command Mode
 
-`src/main.taf` is intentionally thin: it selects the fixed container and runs
-`OpenMSInfo` by default. A non-option first word selects an executable in the
-container, so use the explicit OpenMS program name for all analysis commands:
+With no arguments you get OpenMSInfo. A non-option command selects that
+executable instead. `taf-openms --help`, `--version` and `--compile` are
+wrapper controls; use `taf-openms -- --help` to reach OpenMSInfo.
+An argument containing a space needs preserved inner quotes in this wrapper:
 
 ```sh
-taf-openms FileConverter -in input.mzML -out output.mzXML
+taf-openms FileInfo -in "'my run.mzML'"
 ```
 
-`taf-openms --help` shows installed-app help. `taf-openms -- --help` passes an
-option-leading argument to the default `OpenMSInfo` command. For a named tool,
-prefer `taf-openms FileConverter --help` instead of relying on the separator.
+Use simple, trusted paths. This example is not a general escaping scheme
+for shell syntax or embedded quotes.
 
-Current TAFFISH automatic command mode reconstructs the container command as a
-shell command line. Prefer values without whitespace. If a path, GUI password,
-or other argument contains spaces, pass literal single quotes as part of that
-argument so its boundary survives reconstruction:
+## Inputs
+
+| Input | Use | Notes |
+| --- | --- | --- |
+| Spectrum file | FileInfo, FileConverter or TOPPView | Match extensions and formats to the selected tool. |
+| Profile mzML | PeakPickerHiRes | Do not treat already centroided data as profile input. |
+| Local FASTA, spectral library or INI | Project-specific tools | Provide explicit paths, record versions and check rights. |
+| Thermo RAW | Optional conversion | Needs one authorized external directory, detailed below. |
+
+## Output Notes
+
+FileInfo writes a summary to the terminal by default. **Even a failed
+`FileInfo -out` with a missing input can truncate a previous report.**
+Use new destinations for both the text report and the optional flat TSV.
+Adding `-out_tsv` alone keeps the main summary on the terminal.
+
+With `FileInfo -v`, read the schema check and, for mzML, the semantic check.
+An mzXML schema error can appear as `Failed - errors are listed above!`
+even with exit code 0. Neither a readable summary nor an aborted check
+establishes validity. Use `-i` to check an mzML index separately. A valid
+unindexed file can fail the index check.
+
+FileConverter writes the requested format, not every
+format pair is supported, and conversion need not preserve all metadata.
+PeakPickerHiRes produces centroided output. OpenMSDatabasesInfo writes
+the two requested text tables. Supply two distinct, fresh names: the enzyme
+table can already exist when the missing modification output is reported.
+For `FLASHDeconv`, a successful run without features may omit the feature
+TSV. Use `-keep_empty_out` to retain it; a header is not a feature row.
+
+With `OpenSwathMzMLFileCacher`, reserve both the requested output path and
+the same path with `.cached` appended. Keep the two files together.
+For `FuzzyDiff`, use two different paths. A nonzero status can mean an
+invalid comparison as well as different file contents. Read the diagnostic.
+
+For TOPP tools with `-threads`, set a positive number within your CPU
+allocation. The default is one. Zero requests all detected cores; this
+version also treats negative counts that way.
+
+For `ParquetConverter`, keep the entire output directory together.
+When converting back, pass the directory rather than one of its tables.
+
+The GUI saves files on the machine hosting
+the container, not in your browser's Downloads directory.
+
+### Ion mobility and FAIMS
 
 ```sh
-taf-openms FileConverter \
-  -in "'data/input spectrum.mzML'" \
-  -out "'results/converted spectrum.mzXML'"
+taf-openms IonMobilityBinning -in frames.mzML -out bins -bins 5
+taf-openms IonMobilityBinning -in faims.mzML -out split
 ```
 
-This exact literal-quote form is covered by the generated-wrapper regression;
-ordinary shell quoting without the embedded quotes is insufficient in the
-current TAFFISH command-mode implementation. Direct commands inside the image
-use ordinary shell quoting.
+Use a new **prefix** in a writable directory. Check all matching files
+before running: a name such as `split_part1of1_-65--65.mzML` is derived
+from the prefix and voltage, not an additional input. Ordinary frames use
+five bins by default. FAIMS compensation voltages in the input select a
+different mode automatically: expect one numbered file per distinct voltage
+in ascending order. Setting `-bins` does not select or control that mode.
 
-## Desktop GUI Through noVNC
+**Packaging patch:** the original 3.6.0 command can exit with status 139
+when writing FAIMS ranges. We rebuild this command from the
+[release source](https://github.com/OpenMS/OpenMS/blob/5d5cbff4053b281763a1a79bf69e81c27967cfdf/src/topp/IonMobilityBinning.cpp)
+using the same architecture's release headers and libraries and Boost
+1.91.0 headers. The [one-line change](docker/faims-ranges.patch) allocates
+one range per already computed group before assigning its bounds. It
+does not change grouping, merging, binning or filenames. The image keeps
+the patch and Boost license in `/usr/share/doc/openms-upstream/`.
 
-The `openms-gui` helper provides the main supported GUI path. Publish its
-internal HTTP port only on loopback, start one of the supported applications,
-then open the URL printed by the helper:
+### DigestorMotif output
 
 ```sh
-TAFFISH_DOCKER_RUN_ARGS="-p 127.0.0.1:5801:5801" \
-  taf-openms openms-gui --app TOPPView
+taf-openms DigestorMotif -in records.fasta -out table.idXML
 ```
 
-For different host and container ports, keep all three values aligned:
+Use a fresh output path. Despite the required `.idXML` suffix, this command
+writes tab-separated text with multiple sections, **not** an XML document.
+Check the `ProteinID` and `PeptideSequence` columns in the first section.
+A header alone does not establish that there were matching rows.
+When a later record fails, a valid-looking prefix may already be on disk.
+Check the exit status and discard the incomplete file. The native
+`-out_option` selects the detail table (1, default), statistics (2)
+or both (3). Additional ion headings can occur in all three modes.
+Statistics mode repeats the calculation as the mass window decreases;
+the first summary field reports the counter **after** decrementing it.
+
+**Packaging patch:** the [3.6.0 source](https://github.com/OpenMS/OpenMS/blob/5d5cbff4053b281763a1a79bf69e81c27967cfdf/src/topp/DigestorMotif.cpp)
+reads an empty list when recording identifiers and can exit with status
+139 after opening the output. The [patch](docker/digestor-motif.patch)
+uses the current FASTA record's identifier in both places and removes
+the unused list. It leaves selection, calculations and output format
+unchanged. The build uses the same release headers, libraries and Boost
+headers as above. Both patches are in `/usr/share/doc/openms-upstream/`.
+
+### Run a workflow without a display
+
+Review every command, resource URL and output path in a trusted TOPPAS
+graph first. Create an empty writable directory called `outputs`. Paths
+in the resource file must resolve **inside the container**.
 
 ```sh
-TAFFISH_DOCKER_RUN_ARGS="-p 127.0.0.1:8765:5801" \
-  taf-openms openms-gui --app TOPPView --port 5801 --host-port 8765
+taf-openms env QT_QPA_PLATFORM=offscreen ExecutePipeline -in workflow.toppas -resource_file inputs.trf -out_dir outputs
 ```
 
-Open a data file at startup by placing application arguments after `--`:
+The setting applies to this invocation only. Check the exit status,
+`outputs/TOPPAS.log` and the individual results under `outputs/TOPPAS_out`.
+Other paths depend on the workflow. Opening the graph in TOPPAS does not
+run it.
+
+On macOS, the last copy to a Podman shared directory can fail with
+`Could not copy temporary output file` and leave a zero-byte file.
+Use a fresh native Linux location instead. For example, mount an empty
+Podman volume as `/results` using `TAFFISH_PODMAN_RUN_ARGS` and give
+`-out_dir /results`. The files stay in the volume, not in the local
+`outputs` folder. Copy them out and verify them before removing the volume.
+
+### Interpreting other TOPP outputs
+
+- `ClusterMassTraces` can fail when writing grouped spectra: the first
+  peak has no corresponding entries in five auxiliary arrays. A file
+  with no spectra or only single peaks does not confirm grouping.
+  `ClusterMassTracesByPrecursor` is a different operation.
+- `MRMPairFinder` reads single-space-separated fields in its `.csv` pair
+  list. Read the ratio lines and check the members of each pair in the
+  consensusXML. A range error can occur even with matching inputs.
+  Do not change the intensity scale just to avoid that error. The writer
+  can report invalid IDs and repeat `e_0`. Do not join on that ID.
+- `LuciphorAdapter`: use paths with **no spaces**, including every parent
+  of the input files and the working directory. The bundled Java engine
+  can remove spaces from the spectrum directory, even with shell quoting.
+  If no output appears, use `-debug 4` and check the printed Spectrum Path.
+  Keep debug output private. Use a manually reviewed command for this tool.
+- `PhosphoScoring` needs the matching spectra and identifications.
+  A file usable by a different adapter can still cause abnormal termination.
+  Check for a complete scored idXML, not just a new filename.
+- `MetaboliteSpectralMatcher` needs an annotated library. Inspect the
+  `SML` records in mzTab; a metadata-only file contains no matches.
+  Check for unrecognized parameter warnings: a result does not confirm
+  which tolerances the scorer used.
+- Check the calibration requirements before using
+  `OpenSwathPeakMapExtractor`. A calibration error can leave partial output.
+  Do not disable calibration to force an export.
+
+## Backend Usage and Capability Matrix
+
+| Capability | Docker | Podman | Apptainer | Boundary |
+| --- | --- | --- | --- | --- |
+| CLI and tables | Same commands | Same commands | Same commands | Local inputs and writable output |
+| Optional reader | `-v` with `:ro` | `-v` with `:ro` | `--bind` with `:ro` | One trusted reader per invocation |
+| Browser desktop | Publish only host loopback | Publish only host loopback | Bind loopback directly | Not for untrusted networks |
+
+Docker and Podman already use an init process through the wrapper.
+For rootless Podman on Linux choose a supported forwarding network
+(e.g. `--network=slirp4netns` if installed) when the default cannot
+publish to loopback. Sites must allow the mounts and networking requested
+below. With Podman Machine, host directories must also be shared with the VM.
+
+## Browser Desktop
+
+Run one of these commands from the directory containing `sample.mzML`:
 
 ```sh
-TAFFISH_DOCKER_RUN_ARGS="-p 127.0.0.1:5801:5801" \
-  taf-openms openms-gui --app TOPPView -- sample.mzML
-```
-
-The helper supports `TOPPView`, `TOPPAS`, `INIFileEditor`,
-`FLASHDeconvWizard`, and `SwathWizard`. Relevant options are `--port`,
-`--host-port`, `--url-host`, `--geometry`, `--display`, `--vnc-port`,
-`--startup-timeout`, and `--password`. If the host mapping differs, keep
-`--port` equal to the container-side port and use `--host-port` only for the
-URL shown to the user.
-
-The raw desktop executables remain callable for environments that already
-provide a compatible X display. `openms-gui` is the supported self-contained
-container/browser path because it creates and supervises that display stack.
-Use the installed `taf-openms` command for this long-running session. In the
-current TAFFISH development runtime, `taf run ... openms-gui` buffers readiness
-output and does not cleanly forward Ctrl-C; it is therefore not a supported GUI
-launch form. This is a TAFFISH core boundary, not an `openms-gui` requirement.
-
-For local validation from this source directory before installation, build the
-real wrapper and use it with the same port contract as the installed command:
-
-```sh
-taf build
 TAFFISH_CONTAINER_BACKEND=docker \
 TAFFISH_DOCKER_RUN_ARGS="-p 127.0.0.1:8765:5801" \
-  target/taf-openms-v3.5.0-r1 openms-gui \
-    --app TOPPView --port 5801 --host-port 8765
+  taf-openms openms-gui --app TOPPView --host-port 8765 -- sample.mzML
 ```
 
-If an earlier interrupted `taf run` left a container, identify the exact
-published host port, for example with `docker ps --filter publish=8765`, then
-stop its specific container ID after confirming no unsaved GUI work is needed.
-Do not stop unrelated containers.
+```sh
+TAFFISH_CONTAINER_BACKEND=podman \
+TAFFISH_PODMAN_RUN_ARGS="-p 127.0.0.1:8765:5801" \
+  taf-openms openms-gui --app TOPPView --host-port 8765 -- sample.mzML
+```
 
-The session runs Xvfb, Openbox, a tracked D-Bus session, x11vnc, and noVNC in
-one foreground lifecycle. Before starting those processes it immediately prints
-a starting card containing the host URL, SSH command, Ctrl-C instruction, and
-component-log directory. A separate ready marker appears only after the HTTP
-endpoint and application are alive. Ctrl-C prints a stopping confirmation,
-returns 130, and removes the session; TERM follows the same bounded cleanup and
-returns 143. A five-second grace period prevents an unresponsive child from
-making shutdown hang indefinitely.
+```sh
+TAFFISH_CONTAINER_BACKEND=apptainer \
+  taf-openms openms-gui --bind-address 127.0.0.1 --port 8765 -- sample.mzML
+```
 
-noVNC has no TLS and password protection is off by default. Do not publish it
-on `0.0.0.0` or a public interface. Use a loopback mapping, optionally add
-`--password`, and use the printed SSH-tunnel pattern for a remote host. Treat
-the VNC password only as transport access control, not as a substitute for TLS
-or an authenticated reverse proxy. A password supplied on the command line may
-be visible in shell history or process listings; do not reuse a sensitive
-credential.
+Wait for `openms-gui: ready` before opening
+[the local desktop](http://127.0.0.1:8765/vnc.html?autoconnect=1&resize=scale).
+For a remote host, first run the following on your workstation and leave it open:
 
-The desktop can expose sample names, absolute paths, spectrum identifiers, and
-other project metadata. Treat the session as data-bearing and restrict access
-according to the sensitivity of the loaded experiment.
+```sh
+ssh -N -L 8765:127.0.0.1:8765 user@server
+```
 
-For Podman, use the same mapping in `TAFFISH_PODMAN_RUN_ARGS`. Apptainer shares
-the host network namespace and does not use Docker-style `-p`; use
-`openms-gui --bind-address 127.0.0.1`, choose a free port permitted by the site,
-and apply an SSH tunnel for remote access. The default `0.0.0.0` listen address
-exists for Docker/Podman port forwarding and is not a safe Apptainer default.
+The default is **no password and no TLS**. The desktop can read and write
+mounted files. Use only a trusted host and isolated working directory.
+Do not expose HTTP or VNC to the public network. Other users on a shared
+host may also reach its loopback ports. SSH protects the tunnel, not the
+HTTP endpoints. Optional `--password` is legacy VNC authentication (1–8
+printable non-space ASCII characters, visible in process arguments);
+it adds no TLS. Never reuse a real account password. `--no-password`
+selects the default explicitly.
 
-## Inputs and Outputs
+- Omit `-- sample.mzML` to start blank. To open a different file,
+  keep the same network settings and change the application and the
+  argument after the literal `--`. For example, with the Docker or Podman
+  mapping above use `openms-gui --app TOPPAS --host-port 8765 -- workflow.toppas`
+  for a trusted workflow, or `openms-gui --app INIFileEditor --host-port 8765 -- settings.ini`
+  for the settings exported by FileInfo. Wait for the document itself to
+  appear. A ready message confirms the service, not a successful file load.
+- `--port` controls the HTTP listener (default 5801). `--host-port` and
+  `--url-host` change the printed address only. `--bind-address` defaults
+  to 0.0.0.0 **inside** the network namespace. Use 127.0.0.1 with native
+  Apptainer. When running multiple sessions change host ports and, if
+  sharing the network or temporary directory, use distinct `--display`
+  (default :1), `--vnc-port` (loopback, default 5901) and HTTP ports.
+- Desktop size defaults to 1440x900. Set `--geometry` between 1200x768
+  and 3840x2160. Browser scaling preserves proportions; black margins
+  can be normal. Collapse the noVNC sidebar for more room.
+- To keep a spectrum in TOPPView, choose **Layer → Save all data** and
+  enter an absolute path under your mounted working directory. Use
+  **File → Open file** to reopen it. The default dialog can point into
+  the installation. Keep workflow files, settings and exports outside
+  the private desktop home.
+- Save before Ctrl-C in the launch terminal. Closing a browser tab is
+  not a stop command. Close the SSH tunnel separately. The helper
+  supervises its desktop and supporting processes; a setup failure or
+  failed cleanup reports an error. Watch the terminal for the private
+  log path; logs in ephemeral containers need not survive removal.
 
-| Input family | Typical formats | Notes |
+## Resources, Databases, and Platform
+
+The native Linux amd64 and arm64 images use the corresponding
+[official Debian assets](https://github.com/OpenMS/OpenMS/releases/tag/v3.6.0)
+from commit `5d5cbff4053b281763a1a79bf69e81c27967cfdf`.
+The build verifies the package hash, version and architecture. Runtime
+data are at `/usr/share/OpenMS` (`OPENMS_DATA_PATH`). Source, dependency
+and runtime information is under `/usr/share/openms-taffish`.
+The wrapper does not download a database or fetch a reader at launch.
+The image sets `OPENMS_DISABLE_UPDATE_CHECK=ON`. This is not a firewall
+for other executables or user-defined workflows.
+
+The built-in tables do not replace a project database. For a private or
+site-provided library, pin its version, keep it separate from results and
+give readers only the required access. Use a real absolute host directory
+without spaces, commas or colons in mount options. The following are
+**alternatives**, for a directory containing `project.mzML`:
+
+```sh
+library=/absolute/path/to/project/v1
+TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-v $library:/project:ro" \
+  taf-openms FileInfo -in /project/project.mzML
+TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-v $library:/project:ro" \
+  taf-openms FileInfo -in /project/project.mzML
+TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--bind $library:/project:ro" \
+  taf-openms FileInfo -in /project/project.mzML
+```
+
+The read-only example is for **reading**, not indexing or database updates.
+Copy a library to private writable storage when a program writes beside
+its input. Keep each run in its own directory:
+
+- MS-GF+ can create index and lock files next to the FASTA. OpenNuXL
+  can add a CSV next to the run and several tables or files beside its
+  requested output. Sage can write fixed names such as `results.json`
+  and `results.sage.tsv` in the working directory.
+- Work on a disposable **copy** of an OSW file. Scoring and inference
+  can update in place without `-out`. Even export or failed inference
+  can modify the input database. Check for the required score tables,
+  especially `SCORE_MS2`, before inference or export.
+- For `SequenceCoverageCalculator`, specify `-out coverage.idXML`.
+  Omitting it can print a coverage table but fail to write identifications.
+  A table on screen does not mean the command succeeded.
+- `PeptideIndexer` can write an idXML and still report failure. Check the
+  exit status and unmatched entries before using the file. Likewise, a
+  well-formed mzML or mzTab can have no spectra or no matches.
+- Keep a fresh output stem for `MaRaClusterAdapter` on amd64. Besides
+  `combined.mzML`, it can leave parts such as `combined.part1.mzML`.
+  Check input and output paths in a project INI before loading it.
+- `MassCalculator -format table` and both `MetaProSIP` reports use tabs
+  even when the filename ends in `.csv`. Inspect the header before import.
+- `SemanticValidator` checks term names, types and units against the
+  mapping. Warnings can mean failure. When using `-cv`, supply the full
+  set of vocabularies needed by the mapping, including dependent units;
+  an explicit list replaces the defaults.
+
+### Optional Thermo RAW
+
+If mzML is available, skip this section. Otherwise first check the
+[reader terms](https://github.com/thermofisherlsms/RawFileReader/blob/80963674b5c10e58236da63023ad6fa0264bbb00/License.doc)
+and [OpenMS vendor format guidance](https://openms.readthedocs.io/en/latest/getting-started/vendor-formats.html).
+Use only software you are authorized to run on the actual host. Access to
+a download, a successful hash check or use of this helper does not grant
+permission to share or redistribute it. Do not place readers in the app,
+container image, public archives or a shared directory by default.
+
+For an authorized local copy, choose the exact OpenMS 3.6.0 Debian
+package for the **container architecture**, not the host desktop OS:
+
+| Architecture | Release asset | SHA-256 |
 | --- | --- | --- |
-| raw spectra | mzML, mzXML, mzData, MGF, DTA, MS2, vendor RAW | exact support depends on the selected program and converter |
-| features and consensus maps | featureXML, consensusXML, EDTA, OMS | use matching OpenMS tools and schemas |
-| identifications | idXML, mzIdentML, pepXML, protXML, mzTab | search-engine-specific conversions have their own constraints |
-| sequences and assays | FASTA, TraML, PQP, TSV, MRM | databases and libraries are user-supplied |
-| annotations and parameters | INI, CTD, OBO/CV data | packaged OpenMS CV/schema data are available at runtime |
+| amd64 | `OpenMS-3.6.0-Debian-Linux-x86_64.deb` | `e6ef155600648d6e59dab3969035e9bad80acf9bfa2d10c59d89d65e922c55c8` |
+| arm64 | `OpenMS-3.6.0-Debian-Linux-aarch64.deb` | `1cb3e3c279f3a78a82c1959b9792890b8b5b60a42450e679dcdb5183a20d0068` |
 
-Output names and overwrite behavior are controlled by each upstream program.
-OpenMS may create mzML/mzXML, featureXML, consensusXML, idXML, mzTab, OMS,
-PQP, TSV/CSV, images, reports, logs, or intermediate parameter files. Use a
-dedicated host-visible output directory and retain the command plus INI files
-needed to reproduce an analysis.
+Verify the hash first. On a machine with `dpkg-deb`, extract privately into a
+new directory outside the working tree, e.g. `dpkg-deb -x "$package" "$private"`.
+Here `package` is the verified asset path and `private` is a new, access-controlled,
+versioned directory. Do not install the package system-wide for this step.
 
-## Runtime Data and Hidden Dependencies
+```sh
+reader="$private/usr/share/OpenMS/openms_thermo_bridge/managed"
+mode=inprocess
+# Alternative: select BOTH of the following instead:
+# reader="$private/usr/share/OpenMS/THIRDPARTY/ThermoRawFileParser"
+# mode=external
+```
 
-The image retains `/usr/share/OpenMS`, including controlled vocabularies,
-schemas, chemistry data, examples, external-tool configurations, and official
-third-party payloads. Runtime support includes:
+Keep the complete physical directory unchanged. In the following examples
+`$reader` is absolute, the working directory contains `sample.raw`, and
+`sample.mzML` must not already exist. Choose **one** backend and keep its
+mount active for both commands:
 
-- Qt 6/X11/OpenGL software rendering plus Xvfb, Openbox, D-Bus, x11vnc,
-  noVNC, and websockify for the desktop applications;
-- a Java runtime for MSGFPlus and Luciphor2 adapters;
-- Mono plus the required `netstandard.dll` facade for ThermoRawFileParser;
-- R and the `gplots` package for `MetaProSIP` and R-backed OpenMS paths;
-- the official Comet, Sage, Percolator, MSGFPlus, Luciphor2, and
-  ThermoRawFileParser payloads.
+```sh
+TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-v $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --check &&
+TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-v $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --input sample.raw --output sample.mzML
+```
 
-OpenMS's automatic update check is disabled so ordinary CLI and GUI startup do
-not silently contact the network. Commands explicitly designed for remote
-services or user-supplied URLs still need network access.
+```sh
+TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-v $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --check &&
+TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-v $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --input sample.raw --output sample.mzML
+```
 
-## Architecture-Specific and External Boundaries
+```sh
+TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--bind $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --check &&
+TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--bind $reader:/reader:ro" \
+  taf-openms openms-raw --reader "$mode" --root /reader --input sample.raw --output sample.mzML
+```
 
-- The official amd64 release additionally supplies MaRaCluster, SpectraST, and
-  X!Tandem helper binaries. The official arm64 release does not. Their OpenMS
-  adapter commands still exist on arm64 but require compatible user-provided
-  executables via the adapter option.
-- The official package contains MSFragger license/readme files but not an
-  `MSFragger.jar`; `MSFraggerAdapter` requires a separately obtained, licensed
-  jar. `NovorAdapter` similarly requires `novor.jar`.
-- `MascotAdapterOnline` requires access and credentials for a Mascot server.
-- `GenericWrapper` configurations may invoke user-supplied Hardklor,
-  ProteinProphet/RefreshParser, ProteoWizard `msconvert`, `msgf2pin`,
-  `tandem2pin`, MascotPercolator, mail, or custom scripts. Bundled `Rscript`,
-  Java, and Percolator paths are available, but a configuration file does not
-  imply every referenced executable or service is bundled.
-- Some SwathWizard workflows use optional pyProphet or msproteomicstools
-  programs. Supply compatible tools when choosing those paths.
-- pyOpenMS is not installed. Use the upstream Python distribution when a Python
-  API rather than TOPP executables is required.
-- Thermo RAW conversion is available through the upstream parser but remains
-  subject to vendor-format/platform limitations. Validate converted files.
+The helper checks the entire relative file and SHA-256 inventory (12 files
+for the managed bridge, 48 for the external parser, with a platform-specific
+parser digest) on every invocation. It rejects writable mounts, symlinks
+and missing or modified files. Use a trusted, stable copy; do not change
+it while a conversion is running. A failed check does not fetch or fix
+anything. Re-extract a verified copy into a new directory. If conversion
+is interrupted, inspect the partial output and choose a new name.
 
-The app declares native `linux/amd64` and `linux/arm64`. It has no GPU/device
-requirement. Large LC-MS experiments can require substantial CPU, memory, and
-temporary/output storage; the packaging smoke fixtures are not sizing guidance.
+`inprocess` sets `OPENMS_THERMO_MANAGED_DIR` for FileConverter.
+`external` points its external reader at `ThermoRawFileParser.exe`
+and `/usr/bin/mono`. Neither falls back silently to the other.
+`--include-noise` and `--no-peak-picking` pass options to the converter,
+not to `--check`. Record the reader and options with the data: metadata,
+arrays and chromatograms can differ across readers; one is not a
+byte-for-byte reference for the other.
+
+## Boundaries
+
+- Native Linux x86_64 and aarch64 only. Apart from the two commands
+  rebuilt as described above, the OpenMS programs come directly from
+  the release packages. We do not change scientific algorithms.
+  Static development libraries, CMake exports
+  and both proprietary reader trees are omitted. Building from the
+  official Debian download still requires access to a package containing
+  third-party software. Review its terms before building.
+- The built-in adapter smoke checks cover startup or parameter generation,
+  not complete searches. MSFragger needs a separately licensed engine.
+  A GUI launching does not validate a particular TOPPAS workflow.
+- `INIFileEditor -print` can report a missing file on stderr and still
+  exit successfully. Check the file and actual output.
 
 ## Troubleshooting
 
-- If OpenMS cannot see a file, run from its host directory and use paths below
-  that mounted working tree rather than unrelated absolute host paths.
-- If an adapter reports a missing executable, check the boundaries above and
-  pass its explicit executable/jar parameter where supported.
-- If the GUI URL does not load, confirm that the host-to-container port mapping
-  matches `--port`, read the printed component logs, and keep the container
-  session running in the foreground.
-- If remote GUI access is needed, bind on the remote loopback interface and use
-  SSH forwarding rather than exposing noVNC directly.
-- For unsupported formats or scientific parameter questions, consult the
-  selected TOPP tool's `--help` output and the upstream documentation.
+- Use `taf-openms FileInfo --help` for tool options. If a path is missing,
+  check working-directory visibility, filename case and mount access.
+- On a desktop timeout, read the component log tails. Check available
+  display and ports, writable temporary storage and the forwarding network.
+  A window manager timeout means Openbox did not confirm startup. A GUI
+  readiness timeout can also mean the application window never became
+  visible. A printed URL alone does not mean the desktop is ready.
+  Use a fresh session; do not remove another session's lock. Adjust
+  `--startup-timeout` (1–300 seconds, default 60) for a slow host only.
+- A reader inventory mismatch usually means the wrong directory level,
+  version, architecture or a writable bind. Do not copy extra files into
+  the reader tree.
 
-## Reproducibility and Test Scope
+## Testing
 
-This release binds upstream tag `release/3.5.0`, commit
-`c49149d47d6fcc76d1271d87d3a7fad15d2219de`, and architecture-specific release
-asset checksums. The official release binaries identify their build revision as
-`c1370fb7f7c478574c9f48797e526ebca7736bee` on amd64 and
-`bf3bc3faeb6286b7d3d39e1113e169528895d968` on arm64. These official assets
-were built from different revisions around the tag, so the tag commit and the
-architecture-specific binary identity are recorded and checked separately. The
-image also records its Debian package inventory and source provenance. Upstream
-license, authors, and README files are preserved.
+Direct container smoke checks command discovery, runtime identity, local
+conversion, inspection, peak picking, tables, selected adapters, GUI startup,
+signal cleanup and negative paths. It also checks that the external readers
+are not installed. This is not a production dataset or scientific validation.
 
-Independent fresh-container smoke paths cover identity and dynamic libraries;
-real mzML-to-mzXML conversion and inspection; Java, Mono, R, and bundled search
-engine helpers; architecture-specific payload expectations; GUI/noVNC
-starting-before-ready output, HTTP readiness, startup Ctrl-C, ready-state TERM
-cleanup; and invalid helper arguments. These checks
-validate packaging and minimal execution, not scientific correctness on a
-production dataset or every parameter combination across 152 programs.
-Browser visual QA additionally confirmed the real TOPPView window and a plotted
-spectrum from an upstream mzML example, not merely the noVNC landing page.
-GUI interaction QA opened `Layer` → `Save all data`, wrote a non-empty mzML with
-a spaced filename, and validated the exported file as a one-spectrum dataset.
-The installed-wrapper-equivalent target exposes the starting card before
-readiness and is separately checked for Ctrl-C both during startup and after
-readiness. Current development-mode `taf run` was audited and excluded from GUI
-examples because it buffers child output until exit and its interrupt can leave
-the container running; this core behavior cannot be repaired by a container
-helper.
+For a local check, use the packaged example above and inspect the resulting
+mzXML with FileInfo. Read-only input mounts are sufficient for CLI sources;
+keep output and desktop scratch writable. If a desktop times out, check the
+logs and confirm that the previous session has stopped before retrying.
+
+### From a source checkout
+
+A short `taf run -b podman -- FileConverter -in /usr/share/OpenMS/examples/peakpicker_tutorial_1.mzML -out dev.mzXML` runs in development
+mode. Do **not** use this mode to supervise the desktop: in a local TAFFISH
+0.13.0 Podman test it buffered startup output and Ctrl-C left the runtime
+running. From the checkout, build the wrapper with the matching local
+image available and launch it directly:
+
+```sh
+taf build
+TAFFISH_CONTAINER_BACKEND=podman \
+TAFFISH_PODMAN_RUN_ARGS="-p 127.0.0.1:8765:5801" \
+  ./target/taf-openms-v3.6.0-r1 openms-gui --host-port 8765
+```
+
+Use the URL, tunnel and stop procedure above. Installed users run
+`taf-openms` instead. Interrupt the foreground terminal; sending a
+signal only to the outer shell PID is not a service management API.
 
 ## License and Citation
 
@@ -313,4 +523,4 @@ Methods 21, 365–367, DOI:
 
 - Source: <https://github.com/OpenMS/OpenMS>
 - Documentation: <https://openms.readthedocs.io/en/latest/>
-- Release: <https://github.com/OpenMS/OpenMS/releases/tag/release/3.5.0>
+- Release: <https://github.com/OpenMS/OpenMS/releases/tag/v3.6.0>

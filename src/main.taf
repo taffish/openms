@@ -1,2 +1,2 @@
-<taf-app:container:ghcr.io/taffish/openms:3.5.0-r1$@[docker/podman: --init]>
+<taf-app:container:ghcr.io/taffish/openms:3.6.0-r1$@[docker/podman: --init]>
 OpenMSInfo ::*ARGV*::

@@ -1,6 +1,0 @@
-{
-  "artifact": "taf-openms-v3.5.0-r1",
-  "schema": "taffish.build/v1",
-  "source_sha256": "55d2b9fe98adbf3e82d7df4bfdc5995d18201e13535b37932b0f4c6f25bd9fb3",
-  "wrapper_sha256": "9b5b6410ef300f34c2a543f9297918d69afe14dda6282ba54f1e97bda4fd0f12"
-}

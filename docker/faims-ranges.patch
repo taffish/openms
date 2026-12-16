@@ -1,0 +1,9 @@
+--- a/src/topp/IonMobilityBinning.cpp
++++ b/src/topp/IonMobilityBinning.cpp
+@@ -95,5 +95,5 @@
+-    Math::BinContainer im_ranges;
++    Math::BinContainer im_ranges(n_bins);
+     for (Size i = 0; i < n_bins; ++i)
+     {
+       const double faims_cv = bins_by_cv[i].first;
+       PeakMap& pm = bins_by_cv[i].second;

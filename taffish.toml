@@ -1,7 +1,7 @@
 [package]
 name = "openms"
 kind = "tool"
-version = "3.5.0"
+version = "3.6.0"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/openms:3.5.0-r1"
+image = "ghcr.io/taffish/openms:3.6.0-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64,linux/arm64"
 
@@ -25,7 +25,7 @@ build_platforms = "linux/amd64,linux/arm64"
 domain = "bio"
 categories = ["proteomics", "metabolomics", "mass-spectrometry", "data-analysis", "visualization"]
 keywords = ["openms", "topp", "toppview", "toppas", "lc-ms", "mass spectrometry", "proteomics", "metabolomics", "mzml", "openswath", "novnc"]
-description = "OpenMS 3.5.0 TOPP command suite, bundled search-engine adapters, and browser-accessible TOPPView/TOPPAS desktop applications."
+description = "OpenMS 3.6.0 TOPP command suite, for mass spectrometry, with noVNC access to TOPPView, TOPPAS and INIFileEditor."
 
 [upstream]
 name = "OpenMS"
@@ -33,18 +33,18 @@ type = "github"
 repo = "OpenMS/OpenMS"
 homepage = "https://www.openms.org/"
 manual = "https://openms.readthedocs.io/en/latest/"
-release_url = "https://github.com/OpenMS/OpenMS/releases/tag/release/3.5.0"
-downloads = "https://github.com/OpenMS/OpenMS/releases/download/release/3.5.0/OpenMS-3.5.0-Debian-Linux-x86_64.deb; https://github.com/OpenMS/OpenMS/releases/download/release/3.5.0/OpenMS-3.5.0-Debian-Linux-arm64.deb; https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz; https://deb.debian.org/debian/pool/main/m/mono/mono-devel_6.8.0.105%2Bdfsg-3.3%2Bdeb12u1_all.deb"
-version = "3.5.0"
-commit = "c49149d47d6fcc76d1271d87d3a7fad15d2219de"
+release_url = "https://github.com/OpenMS/OpenMS/releases/tag/v3.6.0"
+downloads = "https://github.com/OpenMS/OpenMS/releases/download/v3.6.0/OpenMS-3.6.0-Debian-Linux-x86_64.deb; https://github.com/OpenMS/OpenMS/releases/download/v3.6.0/OpenMS-3.6.0-Debian-Linux-aarch64.deb; https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz; https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-linux-x64.tar.gz; https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-linux-arm64.tar.gz; https://raw.githubusercontent.com/OpenMS/OpenMS/5d5cbff4053b281763a1a79bf69e81c27967cfdf/src/topp/IonMobilityBinning.cpp; https://raw.githubusercontent.com/OpenMS/OpenMS/5d5cbff4053b281763a1a79bf69e81c27967cfdf/src/topp/DigestorMotif.cpp; https://archives.boost.io/release/1.91.0/source/boost_1_91_0.tar.bz2"
+version = "3.6.0"
+commit = "5d5cbff4053b281763a1a79bf69e81c27967cfdf"
 license = "BSD-3-Clause"
 citation = "Pfeuffer J, Bielow C, Wein S, et al. OpenMS 3 enables reproducible analysis of large-scale mass spectrometry data. Nature Methods 21, 365-367 (2024)."
 doi = "10.1038/s41592-024-02197-7"
 watch = "tags"
-strip_prefix = "release/"
+strip_prefix = "v"
 
 [smoke]
 backend = "docker"
 timeout = 420
-exist = ["OpenMSInfo", "FileConverter", "FileInfo", "PeakPickerHiRes", "SimpleSearchEngine", "OpenSwathWorkflow", "TOPPView", "TOPPAS", "INIFileEditor", "FLASHDeconvWizard", "SwathWizard", "openms-gui", "openms-smoke", "java", "mono", "R", "Rscript", "python3", "Xvfb", "xvfb-run", "x11vnc", "websockify", "openbox", "dbus-run-session", "dbus-daemon", "curl", "timeout", "ldd"]
-test = ["openms-smoke identity", "openms-smoke core", "openms-smoke adapters", "openms-smoke gui", "openms-smoke gui-interrupt", "openms-smoke errors"]
+exist = ["OpenMSInfo", "FileConverter", "FileInfo", "PeakPickerHiRes", "IonMobilityBinning", "DigestorMotif", "SimpleSearchEngine", "OpenSwathWorkflow", "TOPPView", "TOPPAS", "INIFileEditor", "FLASHDeconv", "openms-raw", "dotnet", "openms-gui", "openms-smoke", "java", "mono", "R", "Rscript", "python3", "Xvfb", "xvfb-run", "x11vnc", "websockify", "openbox", "dbus-run-session", "dbus-daemon", "curl", "timeout", "ldd"]
+test = ["openms-smoke identity", "openms-smoke core", "openms-smoke adapters", "openms-smoke raw", "openms-smoke gui", "openms-smoke gui-interrupt", "openms-smoke errors"]

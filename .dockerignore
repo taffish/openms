@@ -1,0 +1,10 @@
+**
+!docker/
+!docker/Dockerfile
+!docker/openms-gui
+!docker/openms-raw
+!docker/openms-smoke.sh
+!docker/gui-test.py
+!docker/rfb-probe.py
+!docker/faims-ranges.patch
+!docker/digestor-motif.patch

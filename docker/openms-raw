@@ -1,0 +1,99 @@
+#!/usr/bin/python3 -I
+"""Validate an authorized, read-only OpenMS 3.6.0 reader; optionally convert one RAW to mzML."""
+import argparse
+from hashlib import file_digest, sha256
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+
+# SHA-256 of sorted relative file names and file hashes from each signed-off
+# release asset. The parser has a platform-specific Mono.Unix runtime.
+MANAGED = "49be92109ed01687eb9fad0e29a57ebbf064e7566329d96acf35ab3ef8fd5320"
+PARSER = {
+    "arm64": "8922adfeb574321294e89facb8f4db99709a6b2664d2481b48c8cb3bae034281",
+    "amd64": "4990d609f1f2669e801e6345af6fa05fd7a5973de8570539276985847a338445",
+}
+
+
+def validate(directory, reader):
+    if not directory.is_absolute() or directory != directory.resolve(strict=True) or not directory.is_dir():
+        raise ValueError("use an absolute, physical reader directory")
+    if not os.statvfs(directory).f_flag & os.ST_RDONLY:
+        raise ValueError("mount the reader directory read-only")
+    arch = subprocess.check_output(["/usr/bin/dpkg", "--print-architecture"], text=True).strip()
+    wanted = MANAGED if reader == "inprocess" else PARSER[arch]
+    files = {}
+
+    def inventory(folder):
+        for item in folder.iterdir():
+            mode = item.lstat().st_mode
+            if stat.S_ISLNK(mode) or not os.statvfs(item).f_flag & os.ST_RDONLY:
+                raise ValueError(f"unexpected link or writable mount: {item.name}")
+            if stat.S_ISDIR(mode):
+                inventory(item)
+            elif stat.S_ISREG(mode):
+                with item.open("rb") as stream:
+                    files[str(item.relative_to(directory))] = file_digest(stream, "sha256").hexdigest()
+            else:
+                raise ValueError(f"not a regular file: {item.name}")
+
+    inventory(directory)
+    if sha256(json.dumps(files, sort_keys=True).encode()).hexdigest() != wanted:
+        raise ValueError(f"not the complete OpenMS 3.6.0 {arch} {reader} reader; check version and contents")
+    return arch, len(files)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    p.add_argument("--reader", choices=("inprocess", "external"), required=True)
+    p.add_argument("--root", type=Path, required=True, help="mounted managed or ThermoRawFileParser directory")
+    p.add_argument("--check", action="store_true", help="verify files without running the reader")
+    p.add_argument("--input", type=Path, metavar="FILE.raw")
+    p.add_argument("--output", type=Path, metavar="NEW.mzML")
+    p.add_argument("--no-peak-picking", action="store_true", help="pass through FileConverter's no_peak_picking flag")
+    p.add_argument("--include-noise", action="store_true", help="pass through FileConverter's include_noise flag")
+    args = p.parse_args()
+    if args.check:
+        if args.input or args.output or args.no_peak_picking or args.include_noise:
+            p.error("--check cannot be combined with conversion options")
+    else:
+        if not args.input or not args.output:
+            p.error("provide --input and --output, or use --check")
+        if not args.input.is_file() or args.input.suffix.lower() != ".raw":
+            p.error("--input must be a readable .raw file")
+        if args.output.suffix.lower() != ".mzml" or os.path.lexists(args.output):
+            p.error("--output must name a new .mzML file")
+    try:
+        arch, count = validate(args.root, args.reader)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        p.error(str(error))
+    if args.check:
+        print(f"OpenMS 3.6.0 {arch} {args.reader}: {count} files verified")
+        return 0
+    command = ["/usr/bin/FileConverter", "-in", str(args.input.absolute()), "-out", str(args.output.absolute()),
+               "-RawToMzML:reader", args.reader]
+    env = os.environ.copy()
+    env.pop("OPENMS_THERMO_MANAGED_DIR", None)
+    if args.reader == "inprocess":
+        env["OPENMS_THERMO_MANAGED_DIR"] = str(args.root)
+    else:
+        command += ["-RawToMzML:ThermoRaw_executable", str(args.root / "ThermoRawFileParser.exe"),
+                    "-RawToMzML:NET_executable", "/usr/bin/mono"]
+    if args.no_peak_picking:
+        command.append("-RawToMzML:no_peak_picking")
+    if args.include_noise:
+        command.append("-RawToMzML:include_noise")
+    code = subprocess.call(command, env=env)
+    if code:
+        return code if code > 0 else 128 - code
+    if not args.output.is_file() or args.output.stat().st_size == 0:
+        print("openms-raw: converter produced no mzML data", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
