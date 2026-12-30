@@ -8,6 +8,16 @@ OpenMS inspects and converts mass spectra, picks peaks and displays spectra in a
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Graphical Interface](#graphical-interface) · [Inputs and Outputs](#inputs-and-outputs) · [Citation](#license-and-citation)**
 
+## What's Included
+
+OpenMS 3.6.0 starts with `OpenMSInfo`. Select a TOPP program or open the graphical desktop.
+
+- `FileInfo` inspects spectra and `FileConverter` converts formats. `openms-raw` requires a separately supplied Thermo RAW reader. Use fresh output names because `FileInfo` can truncate a report even on input errors.
+- Processing tools include `PeakPickerHiRes`, `IonMobilityBinning` and `FLASHDeconv` for peak picking, mobility bins and deconvolution. `OpenSwathWorkflow` runs targeted analysis.
+- `openms-gui` provides browser access to `TOPPView` for data, `TOPPAS` for workflows and `INIFileEditor` for settings. Keep the session private. The FLASHDeconv and SWATH wizards are absent in this release.
+
+Bundled search tools include Comet, Sage and MS-GF+. Percolator and LuciPHOr2 are also included. MaRaCluster is available only in the amd64 image. The MSFragger, Novor and SpectraST adapters need separate engines. The X! Tandem adapter alone does not establish engine availability. The online Mascot adapter needs an external server. Supply project libraries separately.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
