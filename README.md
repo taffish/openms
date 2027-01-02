@@ -2,9 +2,14 @@
 
 OpenMS inspects and converts mass spectra, picks peaks and displays spectra in a browser desktop.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+OpenMS is developed by the [OpenMS project](https://www.openms.org/). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `openms` · `3.6.0-r1` · [Upstream](https://www.openms.org/) · [TAFFISH Hub](https://taffish.github.io/en/apps/openms/3.6.0-r1/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `openms` · `3.6.0-r1`
+
+📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/openms/3.6.0-r1/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/openms) and [GHCR](https://github.com/taffish/openms/pkgs/container/openms).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Graphical Interface](#graphical-interface) · [Inputs and Outputs](#inputs-and-outputs) · [Citation](#license-and-citation)**
 
