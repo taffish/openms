@@ -8,7 +8,7 @@ OpenMS is developed by the [OpenMS project](https://www.openms.org/). [TAFFISH](
 
 **TAFFISH Tool** · `openms` · `3.6.0-r1`
 
-📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/openms/3.6.0-r1/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/openms/3.6.0-r1/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/openms) and [GHCR](https://github.com/taffish/openms/pkgs/container/openms).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Graphical Interface](#graphical-interface) · [Inputs and Outputs](#inputs-and-outputs) · [Citation](#license-and-citation)**
